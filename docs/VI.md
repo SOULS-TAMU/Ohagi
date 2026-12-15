@@ -52,6 +52,41 @@ reports original constraints per draw. Supply `noise=` if you want to reuse
 an explicit evaluation bank. Certified host objectives and SciPy refinement
 remain separate opt-in tools for custom optimization and line searches.
 
+## Antithetic draws and NumPyro comparison
+
+Supply antithetic base noise through the usual `vi_noise` batch field. Two
+independent draws and their negatives give four model evaluations per update.
+
+```python
+eps = jax.random.normal(
+    jax.random.key(42), (2, posterior.dimension), dtype=batch["inputs"].dtype
+)
+bank = jnp.concatenate((eps, -eps), axis=0)
+state, loss = svi.update(result.state, {**batch, "vi_noise": bank})
+```
+
+Use a new key at each update for fresh pairs.
+
+On a synthetic Bayesian neural network in float64 on CPU, OHAGI and NumPyro
+received identical four-draw banks for 64 Adam updates at each of three
+initializations. Their losses, gradients, and updated posterior parameters
+agreed to within `8.9e-16` in absolute error.
+
+A separate comparison ran 500 updates with four draws per update across eight
+seeds. The table reports medians across seeds. Warm update time includes
+gradient computation and the Adam update. The audit uses independent draws.
+
+| Method | Warm ms/update | Audit negative ELBO | Held-out RMSE |
+| --- | ---: | ---: | ---: |
+| OHAGI, independent draws | 0.843 | 1.1820 | 0.5831 |
+| OHAGI, antithetic draws | 0.839 | 1.1753 | 0.5651 |
+| NumPyro, independent draws | 2.453 | 1.1761 | 0.5824 |
+
+Antithetic draws improved the aggregate median RMSE. In the paired
+comparison with independent OHAGI draws, RMSE improved on three of the
+eight seeds, with a median paired change of +0.0020. This motivates
+evaluating the sampling strategy on the target workload.
+
 ## Explicit draw-level API
 
 Choose leaves by inspecting `jax.tree_util.tree_flatten_with_path(template)`.
