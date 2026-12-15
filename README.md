@@ -179,3 +179,5 @@ in [AUTHORS](AUTHORS) and [NOTICE](NOTICE).
 [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/SOULS-TAMU/Ohagi/issues)
 
 Measured source structure and existing quality limits are documented in [Quality](docs/QUALITY.md).
+
+Opt-in variational inference is documented in [the VI guide](docs/VI.md).

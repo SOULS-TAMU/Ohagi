@@ -27,9 +27,9 @@ def load_parameters(metadata_path, metadata=None):
 
 
 def save_model(
-    metadata_path, *, framework, parameters, definition=None, inference_spec
+    metadata_path, *, framework, parameters, definition=None, inference_spec, vi=None
 ):
-    """Write shared model metadata, parameters and optional inference resources."""
+    """Write a model bundle and optionally a fitted, context-free VI posterior."""
     from ohagi.inference import export
 
     path = Path(metadata_path).expanduser().resolve()
@@ -37,6 +37,7 @@ def save_model(
     data = dict(definition or {})
     data.pop("format", None)
     data.pop("inference", None)
+    data.pop("variational", None)
     data.update(format=FORMAT, framework=str(framework))
     data["parameters"] = save_pytree(path.parent / "weights.npz", parameters)
     write_json(path, json_safe(data))
@@ -44,4 +45,17 @@ def save_model(
     if spec.get("framework", framework) != framework:
         raise ValueError("Inference graph and bundle framework disagree.")
     spec["framework"] = framework
-    return export(path, **spec)
+    result = export(path, **spec)
+    if vi is not None:
+        from .variational import save_vi
+        import numpy as np
+
+        save_vi(
+            path,
+            vi,
+            example_input=np.asarray(
+                result["warmup_input"], dtype=result["portable"]["dtype"]
+            ),
+            platforms=spec.get("platforms", ("cpu",)),
+        )
+    return result

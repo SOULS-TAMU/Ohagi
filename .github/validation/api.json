@@ -289,7 +289,7 @@
   "ohagi.serialization._jax:resolve_export_api": " | decorators=",
   "ohagi.serialization._jax:serialize_predictor": "function, *, batch_size, input_size, output_size, dtype, platforms=None | decorators=",
   "ohagi.serialization.bundle:load_parameters": "metadata_path, metadata=None | decorators=",
-  "ohagi.serialization.bundle:save_model": "metadata_path, *, framework, parameters, definition=None, inference_spec | decorators=",
+  "ohagi.serialization.bundle:save_model": "metadata_path, *, framework, parameters, definition=None, inference_spec, vi=None | decorators=",
   "ohagi.serialization.metadata:read_model": "metadata_path, *, framework=None | decorators=",
   "ohagi.serialization.predictor:load_predictor": "model_json: str | Path, *, backend: str | None=None, preference: str='json' | decorators=",
   "ohagi.serialization.predictor:make_network_apply": "spec: dict[str, Any] | decorators=",

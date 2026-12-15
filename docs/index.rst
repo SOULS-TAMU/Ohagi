@@ -33,6 +33,7 @@ single-instance inference interface.
    :caption: Reference
 
    api/index
+   VI
    ECOSYSTEM
    MIGRATION
    citations

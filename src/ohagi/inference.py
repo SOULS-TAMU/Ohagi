@@ -5,6 +5,7 @@ program stays alongside it. Loading prepares one fixed vector signature.
 """
 
 from __future__ import annotations
+from functools import cached_property
 import hashlib
 import json
 from pathlib import Path
@@ -12,7 +13,8 @@ import jax
 import jax.numpy as jnp
 import numpy as np
 from purin.execution.runtime import resolve_device, resolve_jax_dtype
-from ohagi._utils.serialization import atomic_write, write_json
+from ohagi._utils.serialization import write_json
+from ohagi._utils.portable import enable_export_precision, write_exported_program
 
 FORMAT = "ohagi_jax_inference_v1"
 __all__ = ["Predictor", "export", "load"]
@@ -24,8 +26,7 @@ def _dtype(value):
     name = {"fp64": "float64", "64": "float64", "fp32": "float32", "32": "float32"}.get(
         str(value), value
     )
-    if np.dtype(name) == np.dtype("float64") and not jax.config.jax_enable_x64:
-        jax.config.update("jax_enable_x64", True)
+    enable_export_precision(name)
     return resolve_jax_dtype(value)
 
 
@@ -60,16 +61,7 @@ def specification(
 
 def write_program(serialized, manifest, directory):
     """Atomically write one content-addressed portable JAX program."""
-    manifest = dict(manifest)
-    digest = hashlib.sha256(serialized).hexdigest()
-    if digest != manifest["sha256"]:
-        raise ValueError("Portable program checksum does not match its manifest.")
-    manifest["format"] = "ohagi_jax_program_v1"
-    path = Path(directory) / f"model_{digest}.jax_export"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    manifest["file"] = path.name
-    atomic_write(path, serialized)
-    return manifest
+    return write_exported_program(serialized, manifest, directory)
 
 
 def export(
@@ -163,6 +155,16 @@ class Predictor:
     """
 
     batch_size = 1
+    _variational_available = False
+
+    @cached_property
+    def vi(self):
+        """Load the saved posterior on first access, or return None."""
+        if not self._variational_available:
+            return None
+        from ohagi.serialization.variational import load_vi
+
+        return load_vi(self.metadata_path, device=self.device)
 
     def __init__(
         self,
@@ -343,7 +345,7 @@ def load(metadata_path, *, device="cpu"):
             or np.dtype(avals[0].dtype) != dtype
         ):
             raise ValueError("Portable graph signature does not match metadata.")
-    return Predictor(
+    predictor = Predictor(
         graph,
         portable,
         metadata_path=path,
@@ -353,3 +355,5 @@ def load(metadata_path, *, device="cpu"):
         input_names=info.get("input_names"),
         output_names=info.get("output_names"),
     )
+    predictor._variational_available = "variational" in data
+    return predictor

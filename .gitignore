@@ -38,3 +38,12 @@ validation-base/
 
 # Repository validation output
 release-check-results.json
+
+# Local tests, benchmarks, and generated results.
+/tests/
+/benchmarks/
+/results/
+/.github/scripts/benchmark_standard_vi.py
+/.github/scripts/vi_*.py
+/docs/VI-standard-benchmark.md
+/docs/VI-verification.md
